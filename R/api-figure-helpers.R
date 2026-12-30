@@ -60,6 +60,77 @@ clean_optional_numeric <- function(v) {
   diff_shared_alpha = CFG$diff_shared_alpha %||% 0.15
 )
 
+# The project's render settings `cfg` with pt_figure()'s `settings` laid over
+# them. Anything that would be ignored or drawn as something else (an unknown
+# name, an unusable value) stops: a figure must not differ silently from what
+# its code says.
+.pt_figure_cfg <- function(cfg, settings) {
+  if (is.null(settings)) return(cfg)
+  fail <- function(...) stop("settings: ", ..., call. = FALSE)
+  nms <- names(settings) %||% rep("", length(settings))
+  if (!is.list(settings) || !all(nzchar(nms)))
+    fail("give a named list, such as list(fontsize = 10).")
+  if (anyDuplicated(nms))
+    fail("'", nms[anyDuplicated(nms)], "' is given twice.")
+  defaults <- .pt_display_defaults()
+  unknown <- setdiff(nms, names(defaults))
+  if (length(unknown))
+    fail("no setting called ", paste0("'", unknown, "'", collapse = ", "),
+         ". See vignette(\"settings\", package = \"PlotTrellis\").")
+  if ("uniprot_reviewed_only" %in% nms)
+    fail("'uniprot_reviewed_only' changes the app's Gene info panel, not ",
+         "figures.")
+  for (k in nms) {
+    v <- settings[[k]]
+    if (is.null(v)) {
+      cfg[k] <- defaults[k]
+      next
+    }
+    needs <- .pt_setting_needs(k, v, defaults[[k]])
+    if (!is.null(needs)) fail("'", k, "' must be ", needs, ".")
+    cfg[k] <- list(if (k == "zrange_cap") .pt_hic_zrange_cap(v) else v)
+  }
+  if (!is.null(settings$hic_resolution) &&
+      !identical(cfg$hic_res_mode, "fixed"))
+    fail("'hic_resolution' is only used with hic_res_mode = \"fixed\".")
+  cfg
+}
+
+# What display setting `k` must be, when `v` is not that; NULL when `v` is fine.
+# `default` is the setting's default, NULL for the ones that are automatic.
+.pt_setting_needs <- function(k, v, default) {
+  one <- length(v) == 1 && !is.list(v) && !is.na(v)
+  choices <- list(chr_fmt = c("dot", "space", "plain"),
+                  hic_style = c("rectangle", "triangle"),
+                  hic_colour_scale = c("linear", "log"),
+                  hic_res_mode = c("auto", "finest", "fixed"))[[k]]
+  if (!is.null(choices))
+    return(if (!(one && v %in% choices))
+      paste0("one of ", paste0("\"", choices, "\"", collapse = ", ")))
+  if (k == "zrange_cap") {
+    cap <- if (one) .pt_hic_zrange_cap(v, bad = 0) else 0
+    return(if (is.numeric(cap) && cap <= 0)
+      "\"max\", \"p95\", \"p90\" or a number above 0")
+  }
+  if (is.logical(default))
+    return(if (!(one && is.logical(v))) "TRUE or FALSE")
+  if (grepl("colour", k))
+    return(if (!(one && is.character(v) &&
+                 !inherits(try(grDevices::col2rgb(v), silent = TRUE),
+                           "try-error")))
+      "a colour, such as \"#CC0000\"")
+  if (is.character(default))
+    return(if (!(one && is.character(v) && nzchar(trimws(v)))) "a name")
+  number <- one && is.numeric(v) && is.finite(v)
+  if (k == "fontsize")
+    return(if (!(number && v >= 1 && v == round(v))) "a whole number above 0")
+  if (k == "diff_shared_alpha")
+    return(if (!(number && v >= 0 && v <= 1)) "a number from 0 to 1")
+  if (k %in% c("gene_flank_pct", "min_junction_support", "min_display_tpm"))
+    return(if (!(number && v >= 0)) "a number, 0 or above")
+  if (!(number && v > 0)) "a number above 0"
+}
+
 # render_all()'s settings, from a .pt_render_cfg() object (the app adds
 # title/output_path per render).
 .pt_settings_base <- function(cfg) list(

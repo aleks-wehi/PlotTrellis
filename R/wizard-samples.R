@@ -53,8 +53,8 @@
     # quantdir entry, most recent match wins, rather than only the very last
     # sample -- so a naming convention set early on isn't lost just because the
     # most recent sample happens to have no quantdir at all. Nothing
-    # sample-specific (condition name, colour, actual paths) is prefilled into a
-    # new sample.
+    # sample-specific (condition name, actual paths) is prefilled into a new
+    # sample; its colour starts as one no other sample has.
     edit_idx       <- modal_edit_index()
     editing_sample <- if (!is.null(edit_idx) && !is.na(edit_idx))
       wiz_samples()[[edit_idx]] else NULL
@@ -67,7 +67,7 @@
       Find(function(d) identical(d$type, "quantdir"),
            editing_sample$data) else carry_quantdir
     default_name    <- editing_sample$condition %||% ""
-    default_colour  <- editing_sample$colour %||% WIZARD_DEFAULT_COLOUR
+    default_colour  <- editing_sample$colour %||% wizard_next_colour(wiz_samples())
     default_qname   <- quantdir_inst$name %||% "Quant"
     default_qpath   <- if (!is.null(editing_sample))
       (quantdir_inst$path %||% "") else ""

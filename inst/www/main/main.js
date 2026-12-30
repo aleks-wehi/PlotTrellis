@@ -30,7 +30,7 @@ const q = new URLSearchParams(location.search);
 let P, S, TYPE = {}, REG = [], addable = [];
 let SETKEY = '', setSeq = 0;   // the Figure settings as the server last described them: part of what makes a figure the same figure
 const SAVED = {};   // each project keeps its own state, so switching project and back loses nothing
-const SPAN_MIN = 1000, SPAN_MAX = 5000000;
+const SPAN_MIN = 1000;
 
 async function reset(which) {
   if (P && S) SAVED[P.id] = S;
@@ -291,7 +291,7 @@ function render() {
   // Download: while a PNG or JPEG is being drawn the button is its Cancel (where the server can stop a draw)
   { const b = byId('dlBtn'); b.disabled = dlBusy ? !api.cancel : !S.drawn; b.classList.toggle('busy', !!dlBusy);
     byId('dlLbl').textContent = !dlBusy ? 'Download' : api.cancel ? 'Cancel ' + dlWhat : 'Drawing ' + dlWhat + '\u2026'; if (!S.drawn || dlBusy) dlMenu(false); }
-  st.classList.toggle('blank', fig && !S.drawn); applyFit();
+  applyFit();
   // figures drawn this session
   gsRender();
   reveal('hist');
@@ -310,13 +310,13 @@ const IC = { zout: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" s
   zin: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14M5 7h4M7 5v4"/></svg>',
   left: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg>',
   right: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 5 5-5 5"/></svg>' };
-function stripRange() { const v = S.view, span = Math.max((v.e - v.s) * 7, 200000), c = (v.s + v.e) / 2; return { a: c - span / 2, b: c + span / 2, span }; }
+function stripRange() { const v = S.view, span = Math.max(Math.min((v.e - v.s) * 7, S.locus.chrLen), 200000), c = (v.s + v.e) / 2; return { a: c - span / 2, b: c + span / 2, span }; }
 function renderWhere() {
   const L = S.locus, v = S.view, span = v.e - v.s, { a, span: wide } = stripRange(), pct = x => (x - a) / wide * 100;
   const atHome = v.s === L.view.s && v.e === L.view.e;
   const genes = S.nearby.filter(g => g.e > a && g.s < a + wide).map(g => { const l = Math.max(0, pct(g.s)), r = Math.min(100, pct(g.e));
     return `<button class="gn${g.sym === L.gene ? ' cur' : ''}" data-gene="${esc(g.sym)}" style="left:${l}%;width:${Math.max(0.5, r - l)}%" title="${esc(g.sym)}, ${esc(L.chr)}:${fmt(g.s)}-${fmt(g.e)}" aria-label="Go to ${esc(g.sym)}"><span class="gb"></span><span class="gl">${esc(g.sym)}</span></button>`; }).join('');
-  byId('where').innerHTML = `<button class="tbtn sq" data-zoom="3" aria-label="Zoom out 3 times" title="Zoom out 3x" ${span < Math.min(SPAN_MAX, L.chrLen) ? '' : 'disabled'}>${IC.zout}</button>
+  byId('where').innerHTML = `<button class="tbtn sq" data-zoom="3" aria-label="Zoom out 3 times" title="Zoom out 3x" ${v.s > 1 || v.e < L.chrLen ? '' : 'disabled'}>${IC.zout}</button>
     <span class="span" title="Width of the window">${fmtSpan(span)}</span>
     <button class="tbtn sq" data-zoom="0.3333333" aria-label="Zoom in 3 times" title="Zoom in 3x" ${span > SPAN_MIN ? '' : 'disabled'}>${IC.zin}</button>
     <button class="tbtn sq" data-pan="-1" aria-label="Move left by half a window" title="Move left" ${v.s > 1 ? '' : 'disabled'}>${IC.left}</button>
@@ -336,7 +336,7 @@ function renderWhere() {
 let nearbySeq = 0;
 async function loadNearby() { if (!S.locus) return; const { a, span } = stripRange(), seq = ++nearbySeq, chr = S.locus.chr;
   try { const g = await api.nearby(chr, a - span, a + 2 * span); if (Array.isArray(g) && seq === nearbySeq && S.locus && S.locus.chr === chr) { S.nearby = g; if (S.tab === 'figure') renderWhere(); } } catch (e) { /* the strip just stays as it is */ } }
-function setView(s, e) { const L = S.locus, w = Math.min(Math.max(e - s, SPAN_MIN), Math.min(SPAN_MAX, L.chrLen)); s = Math.round(Math.min(Math.max(1, s), L.chrLen - w)); changed(() => { S.view = { s, e: Math.round(s + w) }; }); mirror(); loadNearby(); }
+function setView(s, e) { const L = S.locus, w = Math.round(Math.min(Math.max(e - s, SPAN_MIN), L.chrLen - 1)); s = Math.round(Math.min(Math.max(1, s), L.chrLen - w)); changed(() => { S.view = { s, e: Math.round(s + w) }; }); mirror(); loadNearby(); }
 // The Region boxes always say the window on screen.
 function mirror() { if (S && S.locus && S.view) { byId('chr').value = S.locus.chr; byId('range').value = `${fmt(S.view.s)}-${fmt(S.view.e)}`; } }
 
@@ -359,7 +359,11 @@ function infoHTML(j) {
 // The picture as drawn in the page: scaled to the width, whatever size the SVG declares.
 function fitSvg(svg) { const d = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement; if (d.nodeName !== 'svg') return '<div class="centre"><div class="err">The server did not return a picture.</div></div>';
   if (!d.getAttribute('viewBox')) d.setAttribute('viewBox', `0 0 ${parseFloat(d.getAttribute('width')) || 1000} ${parseFloat(d.getAttribute('height')) || 600}`);
-  d.removeAttribute('width'); d.removeAttribute('height'); d.setAttribute('class', 'fig pop'); return new XMLSerializer().serializeToString(d); }
+  d.removeAttribute('width'); d.removeAttribute('height'); d.setAttribute('class', 'fig pop');
+  // Its white sheet, on the page only: the box around it has the page's colour, so the figure's edges show. Downloads don't have it.
+  const [x, y, w, h] = d.getAttribute('viewBox').trim().split(/[\s,]+/), sheet = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  for (const [k, v] of Object.entries({ x, y, width: w, height: h, fill: '#FFFFFF' })) sheet.setAttribute(k, v);
+  d.prepend(sheet); return new XMLSerializer().serializeToString(d); }
 async function generate() {
   if (!S.locus || !shown().length || (S.drawn && S.drawn.id === sig()) || S.busy) return;
   { const hit = S.hist.find(h => h.id === sig()); if (hit) { S.drawn = hit; return render(); } }   // drawn before this session: it comes straight back
@@ -467,7 +471,6 @@ async function commit(text) {
   if (S.locus && !S.err && (norm(text) === norm(S.locus.label) || norm(text) === norm(`${S.locus.chr}:${S.view.s}-${S.view.e}`))) return true;   // nothing new
   const seq = ++commitSeq; let L; try { L = await api.locus(text); } catch (e) { L = { error: 'The server did not answer.' }; }
   if (seq !== commitSeq) return false;                        // a later entry has overtaken this one
-  if (!L.error && L.kind === 'region' && L.e - L.s > SPAN_MAX) L = { error: `Up to ${fmtSpan(SPAN_MAX)} at a time.` };
   if (!L.error && L.kind === 'region' && L.e - L.s < SPAN_MIN) L = { error: `At least ${fmtSpan(SPAN_MIN)}.` };
   if (L.error) { if (S.region && S.locus) byId('chr').value = S.locus.chr; S.err = L.error; toast(L.error); render(); return false; }
   setRegion(L.kind === 'region'); if (L.gene) { byId('gene').value = L.label; S.lastGene = L.gene; }
@@ -678,6 +681,9 @@ const PT = {
 addEventListener('pagehide', ev => { if (ev.persisted) return;   // kept by the browser to come back to (Back): not a close
   try { if (window.Shiny && Shiny.setInputValue) Shiny.setInputValue('pt_bye', Date.now(), { priority: 'event' }); } catch (e) {}
   if (P && P.bye) { try { fetch(P.bye, { keepalive: true }); } catch (e) {} } });
+// The saved figures exist only in this page, so the browser asks before it is closed or reloaded with any. Not after the app
+// stopped on purpose (its dialog says to close the tab), nor in RStudio's own window, where a refused close can do nothing at all.
+addEventListener('beforeunload', ev => { if (S && S.hist.length && !(rpcGone && document.querySelector('.modal.in')) && !/Electron|RStudio/i.test(navigator.userAgent)) ev.preventDefault(); });
 if (window.Shiny) {
   Shiny.addCustomMessageHandler('pt_rpc_reply', m => { const done = rpcWait[m.id]; if (!done) return; delete rpcWait[m.id]; let j; try { j = JSON.parse(m.json); } catch (e) { j = { error: 'The answer could not be read.' }; } done(j); });
   Shiny.addCustomMessageHandler('pt_settings', m => PT.settings(m.key));

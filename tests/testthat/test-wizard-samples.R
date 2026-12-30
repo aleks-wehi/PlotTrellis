@@ -215,3 +215,24 @@ test_that("the sample list shows nothing and the dialog's rows say when they are
     expect_match(html, 'id="wiz_rm_sample_btn_1"', fixed = TRUE)
   })
 })
+
+test_that("a new sample starts with a colour no other sample has; an edited one keeps its own", {
+  expect_identical(PALETTE[1], WIZARD_DEFAULT_COLOUR)
+  with_colours <- function(x) lapply(x, function(col) list(condition = "S", colour = col, data = list()))
+  expect_identical(wizard_next_colour(list()), PALETTE[1])
+  expect_identical(wizard_next_colour(with_colours(PALETTE[1])), PALETTE[2])
+  expect_identical(wizard_next_colour(with_colours(toupper(PALETTE[c(1, 3)]))), PALETTE[2])
+  expect_identical(wizard_next_colour(with_colours(PALETTE[2])), PALETTE[1])  # a freed colour is used again
+  expect_identical(wizard_next_colour(with_colours(PALETTE)), PALETTE[1])
+  root <- new_data_root(); on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  start <- list(sample("A", bw("ATAC", "atac/ctl.bw")))
+  start[[1]]$colour <- PALETTE[1]
+  got <- catch_dialogs()
+  shiny::testServer(samples_app(root, start), {
+    session$flushReact()
+    session$setInputs(wiz_add_sample = 1)
+    session$setInputs(wiz_edit_sample = "A")
+  })
+  expect_match(got$shown[[1]], sprintf('id="wiz_sample_colour"[^>]*value="%s"', PALETTE[2]))
+  expect_match(got$shown[[2]], sprintf('id="wiz_sample_colour"[^>]*value="%s"', PALETTE[1]))
+})

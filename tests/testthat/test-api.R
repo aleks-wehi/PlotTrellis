@@ -158,7 +158,7 @@ test_that("pt_figure() says what to write instead of parallel, and rejects unkno
   proj <- suppressWarnings(pt_project(EX_DIR, pt_example("human")))
   expect_error(pt_figure(proj, "PSME2", "atac", parallel = TRUE), "parallel is gone: leave samples and comparison unset")
   expect_error(pt_figure(proj, "PSME2", "atac", colour = "red"), "no argument 'colour'")
-  expect_error(pt_figure(proj, "PSME2", "atac", NULL, NULL, NULL, "", "track", "extra"), "takes 8 arguments; this call gives more")
+  expect_error(pt_figure(proj, "PSME2", "atac", NULL, NULL, NULL, "", "track", NULL, "extra"), "takes 9 arguments; this call gives more")
 })
 
 test_that("transcript_counts, the old name of transcript_expression, still draws the same figure", {

@@ -17,7 +17,7 @@ knitr::include_graphics("figures/app.png")
 
 # Tips
 
-- **Figure settings** allows to change title, fonts, heights and colours.
+- **Figure settings** changes the title, fonts, heights and colours ([all settings](settings.html)).
 - The switch beside **Figure settings** fits the figure to its box's width or height.
 - A kind of data under **Add** (e.g. **ATAC**) adds that track for every sample you picked.
   The arrow next to it lists the samples, to add it for only some.

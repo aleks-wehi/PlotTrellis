@@ -29,7 +29,7 @@
                "Gene annotation must be from GENCODE or Ensembl. ",
                "Ideally the same build your data was quantified with."),
           need("The species' annotation package",
-               "org.Mm.eg.db (mouse) or org.Hs.eg.db (human), installed in R.")
+               "org.Mm.eg.db (mouse), org.Hs.eg.db (human) or another species' OrgDb, installed in R.")
         ),
         h3("How do you want to start?", style = "margin-bottom:12px;"),
         div(class = "wiz-choices",

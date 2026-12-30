@@ -13,6 +13,7 @@ pt_figure(
   region = NULL,
   title = "",
   order = "track",
+  settings = NULL,
   ...
 )
 }
@@ -42,6 +43,12 @@ one track, then the next track) or \code{"sample"} (all of one sample's tracks,
 then the next sample's). Grouping applies to per-sample tracks written next
 to each other: tracks without a sample and comparison tracks stay where
 they are written and split the groups, so write them first or last.}
+
+\item{settings}{Display settings for this figure only, as a named list, e.g.
+\code{list(fontsize = 10, hic_norm = "NONE")}; \code{NULL} as a value gives
+PlotTrellis's default. \code{vignette("settings", package = "PlotTrellis")}
+lists them. Settings left out are the project's. To change a setting for
+every figure, put it in the project's \code{samples.txt}.}
 
 \item{...}{Not used; an old \verb{parallel =} stops with what to write instead.}
 }
@@ -96,6 +103,10 @@ pt_figure(proj, "PSME2", c("genes", "atac", "atac"),
 # Two samples and their comparison (K562 against the reference GM12878), grouped by sample:
 pt_figure(proj, "PSME2", c("atac", "junctions", "junctions_diff", "genes"),
           comparison = c("K562", "GM12878"), order = "sample")
+
+# Display settings for this figure only:
+pt_figure(proj, "PSME2", c("genes", "atac"),
+          settings = list(fontsize = 10, gene_flank_pct = 50))
 }
 \seealso{
 \code{\link[=pt_save]{pt_save()}}, \code{\link[=pt_script]{pt_script()}}, \code{\link[=pt_tracks]{pt_tracks()}}, \code{\link[=pt_samples]{pt_samples()}}

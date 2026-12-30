@@ -1,0 +1,62 @@
+---
+title: "Quick quick start"
+output:
+  BiocStyle::html_document:
+    toc: false
+vignette: >
+  %\VignetteIndexEntry{Quick quick start}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+Copy this prompt into an AI chat (ChatGPT, Claude, Copilot or another). It has all the
+information and common misconceptions to get you to your first figure asap.
+
+Share file names with it, not your data, and follow your institute's rules on AI.
+
+```{r ai-prompt, echo=FALSE, comment="", class.output="prompt"}
+# The instructions, then the text of every guide, read from the guides themselves.
+guide <- function(file) {
+  x <- readLines(file, warn = FALSE, encoding = "UTF-8")
+  title <- sub('^title: "(.*)"$', "\\1", grep("^title:", x, value = TRUE)[1])
+  x <- x[-seq_len(which(x == "---")[2])]                 # the header
+  x <- x[seq_len(min(which(x == "<style>"), length(x) + 1) - 1)]  # the copy button
+  fence <- grep("^```", x)
+  for (k in fence[c(TRUE, FALSE)]) {                     # chunks that only set up or draw that page
+    if (grepl("include=FALSE|echo=FALSE", x[k])) x[k:min(fence[fence > k])] <- NA
+  }
+  x <- sub("^```\\{r.*", "```r", x[!is.na(x)])
+  c("", paste("=== GUIDE:", title, "==="), x)
+}
+cat(readLines(system.file("ai_prompt.md", package = "PlotTrellis", mustWork = TRUE)),
+    unlist(lapply(c("PlotTrellis.Rmd", "samples-txt.Rmd", "inputs.Rmd", "in-the-app.Rmd", "in-r.Rmd",
+                    "settings.Rmd"), guide)),
+    "", "=== END OF GUIDES ===", "",
+    "Start now: greet them in one sentence and ask the four questions.", sep = "\n")
+```
+
+<style>
+.code-box { position: relative; margin: 1.2em 150px 1.2em 0; }
+@media screen and (max-width: 991px) { .code-box { margin-right: 0; } }
+.code-box pre { margin: 0; padding-top: 12px; padding-bottom: 12px; max-height: 60vh; overflow: auto; }
+.copy-code { position: absolute; top: 4px; right: 4px; font-size: 12px; }
+</style>
+<script>
+if (navigator.clipboard) document.querySelectorAll("pre").forEach(function (pre) {
+  var button = document.createElement("button");
+  button.className = "copy-code";
+  button.textContent = "Copy";
+  var code = pre.querySelector("code") || pre;
+  var box = document.createElement("div");
+  box.className = "code-box";
+  pre.parentNode.insertBefore(box, pre);
+  box.appendChild(pre);
+  button.onclick = function () {
+    navigator.clipboard.writeText(code.innerText).then(function () {
+      button.textContent = "Copied";
+      setTimeout(function () { button.textContent = "Copy"; }, 1500);
+    });
+  };
+  box.appendChild(button);
+});
+</script>

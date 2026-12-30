@@ -35,7 +35,7 @@ example_ctx <- local({
 })
 
 test_that("the genome comes from the settings, with the caches in the project's cache folder", {
-  dir <- tempfile("pt-ctx-"); dir.create(dir); on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  dir <- chartr("\\", "/", tempfile("pt-ctx-")); dir.create(dir); on.exit(unlink(dir, recursive = TRUE), add = TRUE)
   json <- file.path(dir, "project_settings.json")
   seen <- until_genome(json, pre_genome_cfg())
   expect_identical(seen, list(gtf_path = "/no/such.gtf", orgdb = "org.Mm.eg.db", genome_label = "mm10",

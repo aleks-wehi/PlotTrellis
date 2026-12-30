@@ -40,11 +40,11 @@ test_that("wiz_gtf_check() reads plain Ensembl GTFs (bare IDs, #!genome-build he
   expect_match(chk$text, "Ensembl GTF, genome build GRCh38.p14 (human)", fixed = TRUE)
   expect_identical(chk$species$orgdb, "org.Hs.eg.db")
   expect_identical(chk$build, "GRCh38")
-  # Ensembl IDs of another species: a warning (mouse and human only), no species for the OrgDb check.
+  # Ensembl IDs of another species: a warning (another species), no species for the OrgDb check.
   g <- write_gtf("ENSGALG00000000001")
   chk <- wiz_gtf_check(g)
   expect_identical(chk$state, "warn")
-  expect_match(chk$text, "not mouse or human", fixed = TRUE)
+  expect_match(chk$text, "of another species", fixed = TRUE)
   expect_null(chk$species)
 })
 
@@ -73,7 +73,7 @@ test_that("wiz_genome_label_check(): blank warns, the GTF's build must match, un
   expect_match(wrong$text, "GRCm38, whose UCSC name is mm10, not mm39", fixed = TRUE)
   expect_identical(wiz_genome_label_check("mm10", "GRCm38")$state, "ok")
   expect_identical(wiz_genome_label_check("hg38", NULL)$state, "blank")
-  expect_identical(wiz_genome_label_check("hg38", "GRCz11")$state, "blank")
+  expect_identical(wiz_genome_label_check("hg38", "GRCz12")$state, "blank")
   # No build in the header: a label of the other species is still caught.
   mouse <- list(species = "mouse", orgdb = "org.Mm.eg.db")
   expect_match(wiz_genome_label_check("hg38", NULL, mouse)$text, "hg38 is a human build, but the GTF's gene IDs are mouse", fixed = TRUE)

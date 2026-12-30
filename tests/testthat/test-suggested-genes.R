@@ -99,6 +99,8 @@ test_that("the wizard carries it: the project's list, or the one of a samples.tx
     expect_true("# suggested_genes: Ehf" %in% readLines(out))
   })
   # a project that never had one: blank, and no line exported
+  # (to a new file: Export asks before it replaces one)
+  out <- file.path(root, "exported-none.txt")
   shiny::testServer(function(input, output, session) {
     import_visual <- reactiveVal(list())
     blk <- .pt_wizard_export_server(input, output, function() root, function() list(), import_visual,

@@ -1,4 +1,4 @@
-# pt_stitch(): figures stacked top to bottom in one .svg, .pdf or .png, each as pt_save() draws it.
+# pt_stitch(): figures stacked top to bottom in one .svg, .pdf, .png or .jpg, each as pt_save() draws it.
 test_that("pt_stitch() stacks figures in one file, as pt_save() draws each", {
   skip_if_not_installed("org.Mm.eg.db")
   dir <- tempfile("pt-stitch-")
@@ -63,7 +63,19 @@ test_that("pt_stitch() stacks figures in one file, as pt_save() draws each", {
   dims <- c(sum(as.integer(px[17:20]) * 256^(3:0)), sum(as.integer(px[21:24]) * 256^(3:0)))
   expect_equal(dims, round(c(max(wh[1, ]), sum(wh[2, ])) / 72 * 50), tolerance = 0.01)
 
-  expect_error(pt_stitch(figs, file.path(dir, "all.jpg")), "writes .pdf, .svg or .png")
+  # A .jpg, from pt_save() too, is a JPEG of the .png's size, and not a blank page.
+  jpeg_wh <- function(f) {
+    raw <- readBin(f, "raw", file.size(f))
+    expect_identical(raw[1:3], as.raw(c(0xff, 0xd8, 0xff)))
+    expect_gt(length(raw), 10000)                          # a blank page is a few kB
+    at <- grepRaw(as.raw(c(0xff, 0xc0)), raw, fixed = TRUE)   # the frame header: height, then width
+    c(sum(as.integer(raw[at + 7:8]) * c(256, 1)), sum(as.integer(raw[at + 5:6]) * c(256, 1)))
+  }
+  expect_equal(jpeg_wh(pt_stitch(figs, file.path(dir, "all.jpg"), dpi = 50)), dims)
+  expect_equal(jpeg_wh(pt_save(figs[[1]], file.path(dir, "one.jpeg"), dpi = 50)), round(wh[, 1] / 72 * 50),
+               tolerance = 0.01, ignore_attr = TRUE)
+
+  expect_error(pt_stitch(figs, file.path(dir, "all.tif")), "writes .pdf, .svg, .png or .jpg")
 
   # Plain errors, before any drawing where possible; a failing figure is named.
   expect_error(pt_stitch(list(), file.path(dir, "x.pdf")), "figs must be a list of pt_figure")
@@ -76,7 +88,8 @@ test_that("pt_stitch() stacks figures in one file, as pt_save() draws each", {
   expect_error(pt_stitch(figs, file.path(dir, "x.pdf")), "Figure 2 \\(Cxcl14\\): boom")
   # Two 60-inch figures: past cairo's 32767-pixel PNG limit at 300 dpi, fine at 100.
   tall <- list(figs[[1]], figs[[1]])
-  expect_error(pt_stitch(tall, file.path(dir, "tall.png")), "Too big for one PNG at 300 dpi")
+  expect_error(pt_stitch(tall, file.path(dir, "tall.png")), "Too big for one image at 300 dpi")
+  expect_error(pt_stitch(tall, file.path(dir, "tall.jpg")), "Too big for one image at 300 dpi")
   expect_no_error(pt_stitch(tall, file.path(dir, "tall.png"), dpi = 100))
   expect_equal(grDevices::dev.cur(), dev_before)
 })
@@ -135,6 +148,6 @@ test_that("pt_stitch(ncol =) fills rows left to right, each figure top-left in i
   # The PNG limit uses the whole page, wide as well as tall: three 40 x 1 in figures fit
   # stacked (40 x 3 in, 12000 x 900 px at 300 dpi) but not side by side (120 in, 36000 px).
   sizes <- list(c(40, 1))
-  expect_error(pt_stitch(figs, file.path(dir, "wide.png"), ncol = 3), "Too big for one PNG at 300 dpi")
+  expect_error(pt_stitch(figs, file.path(dir, "wide.png"), ncol = 3), "Too big for one image at 300 dpi")
   expect_no_error(pt_stitch(figs, file.path(dir, "wide.png"), ncol = 1))
 })

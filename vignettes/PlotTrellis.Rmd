@@ -14,12 +14,17 @@ knitr::opts_chunk$set(message = FALSE, warning = FALSE)
 ```
 
 Pay the setup once, not per figure. One text file describes your experiment. Every gene
-thereafter is a few clicks or lines of R from a clean, fair figure, great for exploring your data.
-Sharing is simple then too.
+thereafter is a few clicks or lines of R from a clean, fair figure, perfect for exploring your data.
+Share the file, and your lab can make their own.
+
+# Quick quick start
+
+Copy [this prompt](quick-quick-start.html) into an AI chat. It has all the information and common misconceptions to
+get you to your first figure asap.
 
 # Install
 
-PlotTrellis needs R 4.5 or later, on Linux or macOS. Installing from scratch (dependencies included) takes ~45
+PlotTrellis needs R 4.5 or later. Installing from scratch (dependencies included) takes ~45
 minutes:
 
 ```{r install, eval=FALSE}
@@ -27,8 +32,6 @@ install.packages("BiocManager")
 install.packages("PlotTrellis",
                  repos = c("https://aleks-wehi.r-universe.dev",
                            BiocManager::repositories()))
-# mouse gene names (for human data: "org.Hs.eg.db")
-BiocManager::install("org.Mm.eg.db", update = FALSE)
 ```
 
 # A project from a colleague
@@ -37,6 +40,9 @@ Open it with the path of their `samples.txt` (you need read access to their data
 
 ```{r colleague, eval=FALSE}
 library(PlotTrellis)
+# Ensure you also install the correct gene names package
+# (for human data: "org.Hs.eg.db")
+BiocManager::install("org.Mm.eg.db", update = FALSE)
 run_plottrellis(project_dir = "tcell-project",
                 samples_txt = "/data/smithlab/tcell_2026/samples.txt")
 ```
@@ -47,13 +53,16 @@ Start R, ensuring you're in a folder you can write to.
 
 ```{r app-example, eval=FALSE}
 library(PlotTrellis)
-run_plottrellis(project_dir = "PlotTrellis-example", # full or relative
+# Gene names package, necessary for the app to work properly
+# (for human data: "org.Hs.eg.db")
+BiocManager::install("org.Mm.eg.db", update = FALSE)
+run_plottrellis(project_dir = "PlotTrellis-example", # full or relative path
                 samples_txt = pt_example())
 ```
 
-This creates `PlotTrellis-example` folder in your working directory and opens the bundled example in the app: mouse mammary basal cells (Basal) and luminal
-progenitors (LP) at five genes, with RNA-seq, splice junctions, transcript expression, ATAC,
-H3K36me3 and Hi-C. `project_dir` is the folder PlotTrellis keeps the project in.
+This creates a `PlotTrellis-example` folder in your working directory and opens the bundled example in the app: mouse mammary basal cells (Basal) and luminal
+progenitors (LP) at five genes, on RNA-seq (coverage, splice junctions, transcript expression), ATAC-seq,
+H3K36me3 and Hi-C data. `project_dir` is the folder PlotTrellis keeps the project in.
 
 Write *Eya2* in the gene box, pick the samples, add tracks and click **Generate figure**. 
 
@@ -65,7 +74,7 @@ proj <- pt_project(project_dir = "PlotTrellis-example",
 fig  <- pt_figure(proj, "Eya2", tracks = c(
   "transcript_expression", "junctions", "ATAC", "H3K36me3",
   "transcripts_annotated", "genes"))
-pt_save(fig, "Eya2.pdf")   # or .svg, .png
+pt_save(fig, "Eya2.pdf")   # or .svg, .png, .jpg
 ```
 
 Both give this figure:
@@ -87,12 +96,13 @@ kind of data. Three ways to make it, easiest first:
 
 1. **In the app.** Run `run_plottrellis(project_dir = "my-project")`. A wizard asks for your
    genome, data folder and samples, and saves the project. Can take time for large projects.
-2. **With an AI assistant.** Paste [our prompt](samples-txt-ai-prompt.html) into a chat AI
+2. **With an AI assistant.** Paste [our prompt](quick-quick-start.html) into a chat AI
    (ChatGPT, Claude, Copilot). It asks about your files and gives you the file and the command
    that opens it.
 3. **Yourself.** The format is [here](samples-txt.html).
 
-PlotTrellis can intake the following processed files (incorrect ones are raised, try if unsure):
+PlotTrellis can intake the following processed files (if unsure, try it: PlotTrellis tells
+you if it can't read a file):
 
 | Data | Files |
 |---|---|
@@ -102,7 +112,7 @@ PlotTrellis can intake the following processed files (incorrect ones are raised,
 | Hi-C | `.hic`, `.cool`, `.mcool` |
 | Peaks, regions | BED, narrowPeak, broadPeak |
 
-It also needs a GENCODE or Ensembl GTF for mouse or human. Further details: [Input data](inputs.html).
+It also needs a GENCODE or Ensembl GTF. Further details: [Input data](inputs.html).
 
 # Share it
 

@@ -51,7 +51,7 @@ test_that("Import shows the import box, empty, above the hidden form", {
 })
 
 test_that("a project_samples.txt found at start prefills the import box with its path", {
-  mirror <- file.path(tempdir(), "proj", "project_samples.txt")
+  mirror <- file.path(chartr("\\", "/", tempdir()), "proj", "project_samples.txt")
   shiny::testServer(mode_app("import", has_mirror = TRUE, mirror_txt = mirror), {
     html <- body_html(output$wiz_body)
     expect_match(html, sprintf('id="wiz_import_path"[^>]*value="%s"', mirror))

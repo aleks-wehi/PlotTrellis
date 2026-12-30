@@ -147,7 +147,7 @@ test_that("an OrgDb symbol whose Ensembl IDs the GTF has under another ID opens 
   st <- file.path(dir, "samples.txt")
   txt <- readLines(pt_example("mammary"))
   txt <- sub("^# data_root: .*", paste("# data_root:", ex), txt)
-  writeLines(sub("^# gtf_path: .*", paste("# gtf_path:", gtf), txt[!grepl("^# start_", txt)]), st)
+  writeLines(sub("^# gtf_path: .*", paste("# gtf_path:", chartr("\\", "/", gtf)), txt[!grepl("^# start_", txt)]), st)
   proj <- suppressWarnings(pt_project(file.path(dir, "proj"), st))
   fig <- pt_figure(proj, "Eya2", c("genes", "transcripts"))
   expect_identical(fig$gene, "Eya2")

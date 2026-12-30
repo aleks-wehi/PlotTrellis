@@ -13,7 +13,7 @@
 # A project folder with a data folder holding one file of each kind, two salmon folders, and a
 # bigWig outside the data folder.
 ch_project <- function() {
-  proj <- tempfile("pt-wizch-")
+  proj <- chartr("\\", "/", tempfile("pt-wizch-"))
   for (d in c("atac", "hic", "peaks", "junc", "quant/S1", "quant/S2"))
     dir.create(file.path(proj, "data", d), recursive = TRUE)
   file.create(file.path(proj, "data", c("atac/a.bw", "atac/b.bw", "hic/m.hic", "quant/S1/quant.sf", "quant/S2/quant.sf")))
@@ -1180,7 +1180,8 @@ test_that("a good first Save writes the settings and the samples copy, says so, 
   raw <- readLines(ch_json(proj))
   for (k in c("zrange_cap", "hic_height", "hic_resolution")) expect_true(any(grepl(sprintf('"%s": null', k), raw, fixed = TRUE)), info = k)
   expect_identical(readLines(file.path(proj, "project_samples.txt")), c(
-    paste0("# data_root: ", normalizePath(file.path(proj, "data"))), "# gtf_path: /x/genes.gtf.gz", "# orgdb: org.Mm.eg.db",
+    paste0("# data_root: ", normalizePath(file.path(proj, "data"))),
+    paste("# gtf_path:", normalizePath("/x/genes.gtf.gz", mustWork = FALSE)), "# orgdb: org.Mm.eg.db",
     "# genome_label: mm10", "condition\tcolour\tbw:ATAC", "Ba\t#1B9E77\tatac/a.bw"))
   expect_identical(sort(list.files(proj)), c("data", "outside.bw", "project_samples.txt", "project_settings.json"))
 })

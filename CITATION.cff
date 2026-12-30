@@ -1,18 +1,32 @@
 cff-version: 1.2.0
 message: "If you use PlotTrellis, please cite it using these metadata."
 type: software
-title: "PlotTrellis: Composable Genomic Track Visualisations for Non-Coders"
-version: 1.3.0
+title: "PlotTrellis: Project-Centric Genomic Track Figures in a Shiny App or R"
+version: 1.4.0
+doi: 10.5281/zenodo.25773207
 abstract: >-
-  A plotgardener-based genomic track composer that lets biologists build
-  common EDA visualisations (coverage, Hi-C, splice junctions, transcript
-  structure, protein domains) via a Shiny interface, without writing code,
-  and download a standalone R script that reproduces the exact figure
-  offline.
+  An R package for drawing genomic track figures across a whole project. One
+  text file describes the experiment: its samples, their processed files and
+  the genome annotation. Each figure is then requested by gene or region, in a
+  Shiny app or with a few lines of R, and can be exported as an R script that
+  redraws it. Tracks include coverage, peaks, splice junctions, transcript
+  expression and structure, Hi-C contact maps and protein domains.
 authors:
   - family-names: Pacnik
     given-names: Aleksander
     orcid: "https://orcid.org/0009-0000-4062-2582"
+    affiliation: "Walter and Eliza Hall Institute of Medical Research (WEHI)"
+  - family-names: Milevskiy
+    given-names: Michael
+    affiliation: "Walter and Eliza Hall Institute of Medical Research (WEHI)"
+  - family-names: Smyth
+    given-names: Gordon K
+    affiliation: "Walter and Eliza Hall Institute of Medical Research (WEHI)"
+  - family-names: Baldoni
+    given-names: Pedro L
+    affiliation: "Walter and Eliza Hall Institute of Medical Research (WEHI)"
+  - family-names: Coughlan
+    given-names: Hannah D
     affiliation: "Walter and Eliza Hall Institute of Medical Research (WEHI)"
 license: Artistic-2.0
 repository-code: "https://github.com/aleks-wehi/PlotTrellis"

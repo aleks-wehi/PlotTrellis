@@ -9,13 +9,13 @@ pt_stitch(figs, file, ncol = 1, dpi = 300)
 \arguments{
 \item{figs}{A list of \code{\link[=pt_figure]{pt_figure()}}s, in reading order.}
 
-\item{file}{Output path ending in \code{.pdf}, \code{.svg} or \code{.png}. Its folder must
-exist.}
+\item{file}{Output path ending in \code{.pdf}, \code{.svg}, \code{.png} or \code{.jpg}. Its
+folder must exist.}
 
 \item{ncol}{Number of columns. More than the number of figures gives one
 row.}
 
-\item{dpi}{Resolution for \code{.png}.}
+\item{dpi}{Resolution for \code{.png} and \code{.jpg}.}
 }
 \value{
 \code{file}, invisibly.
@@ -25,10 +25,10 @@ Puts several figures in one file, in \code{ncol} columns filled row by row
 (one column by default: stacked top to bottom), for many genes in one
 figure. Each figure keeps the size \code{\link[=pt_save]{pt_save()}} gives it, at the top left of
 its cell; a column is as wide as its widest figure, a row as tall as its
-tallest. The \code{.svg} and \code{.pdf} stay vector with live text. A \code{.png} can be
-at most 32767 pixels a side (about 109 inches at 300 dpi); for more, write
-a \code{.pdf}, change \code{ncol} (more columns for a page too tall, fewer for one too
-wide) or lower \code{dpi}.
+tallest. The \code{.svg} and \code{.pdf} stay vector with live text. A \code{.png} or
+\code{.jpg} can be at most 32767 pixels a side (about 109 inches at 300 dpi); for
+more, write a \code{.pdf}, change \code{ncol} (more columns for a page too tall, fewer
+for one too wide) or lower \code{dpi}.
 }
 \examples{
 proj <- pt_project(file.path(tempdir(), "pt-example-human"),

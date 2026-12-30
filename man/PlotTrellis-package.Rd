@@ -4,9 +4,9 @@
 \name{PlotTrellis-package}
 \alias{PlotTrellis}
 \alias{PlotTrellis-package}
-\title{PlotTrellis: Project-Centric EDA Figures for Genome-Aligned Transcriptomics}
+\title{PlotTrellis: Project-Centric Genomic Track Figures in a Shiny App or R}
 \description{
-Pay the setup once, not per figure. One text file describes your experiment. Every gene thereafter is a few clicks in a 'shiny' app or a few lines of R from a clean, fair genome-aligned transcriptomics figure, perfect for exploring your data. Share the file, and your lab can make their own.
+Pay the setup once, not per figure. One text file describes your experiment. Every gene thereafter is a few clicks in a 'shiny' app or a few lines of R from a clean, fair genomic track figure, perfect for exploring your data. Share the file, and your lab can make their own.
 }
 \details{
 For developers: adding a new track type is a matter of defining its
@@ -23,11 +23,15 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Aleksander Pacnik \email{pacnik.a@wehi.edu.au} (\href{https://orcid.org/0009-0000-4062-2582}{ORCID})
+\strong{Maintainer}: Aleksander Pacnik \email{mqtntgp8f@mozmail.com} (\href{https://orcid.org/0009-0000-4062-2582}{ORCID})
 
 Authors:
 \itemize{
-  \item Aleksander Pacnik \email{pacnik.a@wehi.edu.au} (\href{https://orcid.org/0009-0000-4062-2582}{ORCID})
+  \item Aleksander Pacnik \email{mqtntgp8f@mozmail.com} (\href{https://orcid.org/0009-0000-4062-2582}{ORCID})
+  \item Michael Milevskiy
+  \item Gordon K Smyth
+  \item Pedro L Baldoni
+  \item Hannah D Coughlan
 }
 
 }

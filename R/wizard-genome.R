@@ -49,6 +49,8 @@
     hint <- if (!is.null(build) && build %in% names(WIZ_LABEL_BY_BUILD))
               WIZ_LABEL_BY_BUILD[[build]]
             else if (identical(gtf_check()$species$species, "human")) "hg38"
+            else if (identical(gtf_check()$species$species, "zebrafish"))
+              "danRer11"
             else "mm39"
     updateTextInput(session, "wiz_genome_label", placeholder = hint)
   })

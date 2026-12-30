@@ -1,0 +1,129 @@
+---
+title: "Settings"
+output:
+  BiocStyle::html_document:
+    toc: false
+vignette: >
+  %\VignetteIndexEntry{Settings}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+The defaults suit most figures, so you can skip this page if you are new. There are three ways to
+change a setting.
+
+**In the app**, for the whole project: open **Figure settings**. **Save as project default** keeps
+the changes.
+
+**In R**, for one figure:
+
+```r
+fig <- pt_figure(proj, "Eya2", tracks = c("HiC", "genes"),
+                 settings = list(fontsize = 10, hic_norm = "NONE"))
+```
+
+If you want a setting as the default, for yourself or your lab, put it in `samples.txt` instead.
+
+**In `samples.txt`**, for the whole project: add a line per setting at the top, then run the same
+`run_plottrellis()` or `pt_project()` command again. This replaces settings saved in the app.
+
+```
+# fontsize: 10
+# hic_norm: NONE
+# show_scale_bar: FALSE
+```
+
+# Layout
+
+| Setting | Default | What it does |
+|------------|--------|--------------------------|
+| `font` | `DejaVu Sans` | Font. |
+| `fontsize` | `8` | Font size, in points. |
+| `page_w` | `9` | Figure width, in inches. |
+| `chr_fmt` | `dot` | Chromosome name: `dot` (chr.19), `space` (chr 19) or `plain` (chr19). |
+| `show_title` | `TRUE` | Show the title. |
+| `show_scale_bar` | `TRUE` | Show the scale bar. |
+| `show_track_axes` | `TRUE` | Show value axes on coverage and junction tracks. |
+
+# Coverage
+
+| Setting | Default | What it does |
+|------------|--------|--------------------------|
+| `atac_height` | `0.85` | Height of every coverage track (not only ATAC), in inches. |
+
+# Hi-C
+
+| Setting | Default | What it does |
+|------------|--------|--------------------------|
+| `hic_style` | `rectangle` | Shape: `rectangle` or `triangle`. |
+| `hic_norm` | `KR` | Normalisation: `KR`, `SCALE`, `VC`, `VC_SQRT`, `BALANCE` (`.cool`, `.mcool`) or `NONE` (raw counts). Your file must have it. |
+| `hic_colour_scale` | `linear` | `linear` shows the strongest contacts, `log` also shows faint ones. |
+| `zrange_cap` | auto | The contact value that gets the darkest colour: `max`, `p95`, `p90` (percentiles of the contacts drawn) or a number. Auto is `p95` on a linear scale and `max` on a log one. |
+| `hic_res_mode` | `auto` | Bin size: `auto` fits it to the view, `finest` is your file's smallest, `fixed` is the one in `hic_resolution`. A view has at most 1,000 bins across. |
+| `hic_max_bins_per_view` | `500` | For `auto`: the fewest bins across the view. |
+| `hic_resolution` | none | For `fixed`: the bin size in bp, e.g. `10000`. |
+| `hic_height` | auto | Track height, in inches. Auto is half the track's width. |
+
+# Junctions and loops
+
+| Setting | Default | What it does |
+|------------|--------|--------------------------|
+| `min_junction_support` | `0` | Hide arcs with fewer reads (or a lower loop score) than this. |
+| `arc_clip_partial` | `FALSE` | `TRUE` leaves out arcs that run past the edge of the region. |
+| `junction_height` | `0.85` | Height of the arcs, in inches. |
+
+# Genes and transcripts
+
+| Setting | Default | What it does |
+|------------|--------|--------------------------|
+| `gene_flank_pct` | `15` | Space each side of a gene, as a percentage of its length. |
+| `min_display_tpm` | `1` | Transcripts below this mean TPM in every condition are grouped as "Other". |
+| `uniprot_reviewed_only` | `FALSE` | `TRUE` links only to reviewed (Swiss-Prot) UniProt entries, in the app's **Gene info**. |
+
+# Comparisons
+
+These apply to tracks that compare two samples.
+
+| Setting | Default | What it does |
+|------------|--------|--------------------------|
+| `reference_colour` | `#4D4D4D` | Colour of the reference sample. |
+| `comparison_colour` | `#56B4E9` | Colour of the comparison sample. |
+| `diff_colour_lo` | `#0033CC` | Colour of lost coverage. |
+| `diff_colour_hi` | `#CC0000` | Colour of gained coverage. |
+| `diff_shared_alpha` | `0.15` | Tint of shared coverage, from `0` (white) to `1` (full colour). |
+| `junction_opacity_cap` | `2` | log2 fold change at which an arc is fully opaque. |
+
+# Suggested genes
+
+This one is only in `samples.txt`. It lists up to eight genes for the gene box to offer:
+
+```
+# suggested_genes: Eya2, Myc, Gapdh
+```
+
+<style>
+.code-box { position: relative; margin: 1.2em 150px 1.2em 0; }
+@media screen and (max-width: 991px) { .code-box { margin-right: 0; } }
+.code-box pre { margin: 0; padding-top: 12px; padding-bottom: 12px; }
+.copy-code { position: absolute; top: 4px; right: 4px; font-size: 12px; opacity: 0; }
+.code-box:hover .copy-code, .copy-code:focus { opacity: 1; }
+</style>
+<script>
+if (navigator.clipboard) document.querySelectorAll("pre").forEach(function (pre) {
+  var button = document.createElement("button");
+  button.className = "copy-code";
+  button.textContent = "Copy";
+  var code = pre.querySelector("code") || pre;
+  var box = document.createElement("div");
+  box.className = "code-box";
+  pre.parentNode.insertBefore(box, pre);
+  box.appendChild(pre);
+  button.onclick = function () {
+    navigator.clipboard.writeText(code.innerText).then(function () {
+      button.textContent = "Copied";
+      setTimeout(function () { button.textContent = "Copy"; }, 1500);
+    });
+  };
+  box.appendChild(button);
+});
+</script>

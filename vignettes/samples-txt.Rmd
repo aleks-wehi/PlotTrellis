@@ -12,7 +12,7 @@ vignette: >
 
 A PlotTrellis project is one text file, `samples.txt`: your genome, then one row per sample
 and one column per kind of data. The app's wizard writes it for you, and so can an
-[AI assistant](samples-txt-ai-prompt.html). For what each file must contain, see [Input data](inputs.html).
+[AI assistant](quick-quick-start.html). For what each file must contain, see [Input data](inputs.html).
 
 # The file
 
@@ -35,12 +35,12 @@ junctions file, so its cell is empty.
 |---|---|
 | `# data_root:` | The folder your data is in. The table's paths are relative to it. |
 | `# gtf_path:` | The gene annotation, `.gtf` or `.gtf.gz` (see [Input data](inputs.html#genome)). |
-| `# orgdb:` | `org.Mm.eg.db` (mouse) or `org.Hs.eg.db` (human). |
-| `# genome_label:` | The genome build's UCSC name: `mm39`, `mm10`, `hg38` or `hg19`. |
+| `# orgdb:` | `org.Mm.eg.db` (mouse), `org.Hs.eg.db` (human), or another, e.g. `org.Dr.eg.db` (zebrafish). |
+| `# genome_label:` | The genome build's UCSC name, e.g. `mm39`, `mm10`, `hg38`, `hg19` or `danRer11`. |
 
 `data_root` and `gtf_path` can be full paths or relative to the folder `samples.txt` is in.
-Any other `# key: value` line sets an app setting (e.g. `# fontsize: 12`). Other lines
-starting with `#` are comments.
+Any other `# key: value` line sets an app setting, e.g. `# fontsize: 12` ([all settings](settings.html)).
+Other lines starting with `#` are comments.
 
 # The table
 

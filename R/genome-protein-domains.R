@@ -15,6 +15,7 @@ PD_TYPE_COLOURS           <- c(DOMAIN = "#4C72B0", REGION = "#DD8452",
   switch(status,
     ok = NULL,
     no_gene = "No gene selected for this region",
+    unsupported_species = "Protein domains are available for human and mouse only",
     no_uniprot_entry = "No reviewed UniProt entry found for this gene",
     uniprot_unreachable = if (panel)
       "Protein domain lookup failed (network issue?) -- will retry on next render" else

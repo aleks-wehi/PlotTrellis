@@ -75,3 +75,23 @@ test_that("an Export that can't be written says why", {
     expect_match(status_html(output$wiz_export_status), "wiz-error.*Failed to write:")
   })
 })
+
+test_that("Export asks before it replaces a file: the first click leaves it alone, the second writes", {
+  root <- tempfile("pt-export-"); dir.create(root); on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  a <- file.path(root, "a.txt"); b <- file.path(root, "b.txt")
+  writeLines("mine", a); writeLines("mine", b)
+  catch_modals()
+  shiny::testServer(export_app(root), {
+    session$setInputs(wiz_export_path = a, wiz_confirm_export = 1)
+    expect_match(status_html(output$wiz_export_status), "wiz-warn.*a.txt already exists. Click Export again to replace it.")
+    expect_identical(readLines(a), "mine")
+    session$setInputs(wiz_export_path = b, wiz_confirm_export = 2)  # another file: asked again
+    expect_identical(c(readLines(a), readLines(b)), c("mine", "mine"))
+    session$setInputs(wiz_export_samples = 1, wiz_confirm_export = 3)  # the dialog opened anew: asked again
+    expect_identical(readLines(b), "mine")
+    session$setInputs(wiz_confirm_export = 4)
+    expect_match(status_html(output$wiz_export_status), sprintf("Wrote %s.", b), fixed = TRUE)
+    expect_false(identical(readLines(b), "mine"))
+    expect_identical(readLines(a), "mine")
+  })
+})

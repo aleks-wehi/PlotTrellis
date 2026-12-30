@@ -1,13 +1,17 @@
 Package: PlotTrellis
-Title: Project-Centric EDA Figures for Genome-Aligned Transcriptomics
-Version: 1.3.0
-Authors@R:
-    person("Aleksander", "Pacnik", email = "pacnik.a@wehi.edu.au", role = c("aut", "cre"),
-        comment = c(ORCID = "0009-0000-4062-2582"))
+Title: Project-Centric Genomic Track Figures in a Shiny App or R
+Version: 1.4.0
+Authors@R: c(
+    person("Aleksander", "Pacnik", email = "mqtntgp8f@mozmail.com", role = c("aut", "cre"),
+        comment = c(ORCID = "0009-0000-4062-2582")),
+    person("Michael", "Milevskiy", role = "aut"),
+    person("Gordon K", "Smyth", role = "aut"),
+    person("Pedro L", "Baldoni", role = "aut"),
+    person("Hannah D", "Coughlan", role = "aut"))
 Description: Pay the setup once, not per figure. One text file describes your
     experiment. Every gene thereafter is a few clicks in a 'shiny' app or a few
-    lines of R from a clean, fair genome-aligned transcriptomics figure, perfect
-    for exploring your data. Share the file, and your lab can make their own.
+    lines of R from a clean, fair genomic track figure, perfect for exploring
+    your data. Share the file, and your lab can make their own.
 License: Artistic-2.0
 URL: https://github.com/aleks-wehi/PlotTrellis
 BugReports: https://github.com/aleks-wehi/PlotTrellis/issues

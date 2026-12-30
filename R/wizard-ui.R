@@ -71,7 +71,7 @@ wiz_shared_form <- function(cfg, is_edit) {
       fluidRow(
         column(6, textInput("wiz_orgdb",
                             wiz_help("OrgDb package",
-                                     "The installed gene-name package: org.Mm.eg.db (mouse) or org.Hs.eg.db (human)."),
+                                     "The installed gene-name package: org.Mm.eg.db (mouse), org.Hs.eg.db (human), or e.g. org.Dr.eg.db (zebrafish)."),
                             value = cfg$orgdb %||% "", width = "100%",
                             placeholder = "org.Mm.eg.db"),
                uiOutput("wiz_orgdb_status")),

@@ -9,9 +9,10 @@ pt_save(fig, file, dpi = 300)
 \arguments{
 \item{fig}{A \code{\link[=pt_figure]{pt_figure()}}.}
 
-\item{file}{Output path ending in \code{.pdf}, \code{.svg} or \code{.png}. Its folder must exist.}
+\item{file}{Output path ending in \code{.pdf}, \code{.svg}, \code{.png} or \code{.jpg}. Its
+folder must exist.}
 
-\item{dpi}{Resolution for \code{.png}.}
+\item{dpi}{Resolution for \code{.png} and \code{.jpg}.}
 }
 \value{
 \code{file}, invisibly.

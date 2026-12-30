@@ -81,3 +81,17 @@ test_that("the UniProt lookups are cached in the project and read the network on
   expect_identical(.pt_main_geneinfo(g$ctx, "Elf5"), cold)
   expect_equal(mem$reads, 2L)
 })
+
+test_that("Gene info says protein domains are human and mouse only for another species", {
+  skip_if_not(PT_TEST_MOUSE_AVAILABLE, "PlotTrellis test fixture data not available on this machine")
+  mem <- local_fake_uniprot()
+  g <- gi_ctx()
+  on.exit(unlink(g$proj, recursive = TRUE), add = TRUE)
+  # The project's OrgDb stands in for one UniProt is not looked up for.
+  local_mocked_bindings(ORGDB_TAXON_ID = c(org.Hs.eg.db = 9606L))
+  gi <- .pt_main_geneinfo(g$ctx, "Elf5")
+  expect_identical(gi$protein_status, "Protein domains are available for human and mouse only")
+  expect_null(gi[["protein"]])
+  expect_null(gi$uniprot_url)
+  expect_equal(mem$pd_calls, 0L)
+})

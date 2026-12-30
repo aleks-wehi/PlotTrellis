@@ -113,11 +113,13 @@ render_hic <- function(entry, dict, ctx) {
     colorTrans = if (log_scale) "log10" else "linear",
     x = ctx$track_x, y = ctx$y, width = ctx$track_w, height = ctx$height
   )
-  # No contacts on the chromosome (load_hic()): drawn from the empty matrix, as
-  # the file would fail to read; plotgardener's warnings about the empty input
-  # are its own, not the user's.
-  hic_plot <- if (isTRUE(entry$data$no_contacts))
-    suppressWarnings(draw(entry$data$matrix)) else draw(entry$path)
+  # From the matrix load_hic() read (`from_matrix`: a .cool/.mcool, or a
+  # chromosome with no contacts) or from the file. plotgardener's warnings and
+  # messages about a matrix (empty, or not reaching past the view) are its own,
+  # not the user's.
+  hic_plot <- if (isTRUE(entry$data$from_matrix))
+    suppressMessages(suppressWarnings(draw(entry$data$matrix))) else
+    draw(entry$path)
   # Colour legend laid out like plotgardener's annoHeatmapLegend() (max label,
   # bar, min label; same 100 colours), but drawn as vector rects: that one is a
   # raster. There is no colour range to show only when no Hi-C track of this

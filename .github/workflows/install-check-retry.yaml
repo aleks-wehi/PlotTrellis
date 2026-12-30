@@ -1,0 +1,22 @@
+# Runs a failed install check again after 30 minutes, at most twice. Most of its failures are
+# GitHub never giving the job a macOS machine, or a download site being down for a while; a
+# real problem fails every time, so it still ends red.
+name: install-check-retry
+
+on:
+  workflow_run:
+    workflows: [install-check]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    steps:
+      - run: sleep 1800
+      - run: gh run rerun ${{ github.event.workflow_run.id }} --failed --repo ${{ github.repository }}
+        env:
+          GH_TOKEN: ${{ github.token }}

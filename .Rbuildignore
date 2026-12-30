@@ -9,3 +9,4 @@
 ^CITATION\.cff$
 ^\.github$
 ^tests/testthat/fixtures$
+^LICENSE$

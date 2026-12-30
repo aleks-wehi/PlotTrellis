@@ -33,7 +33,8 @@ format_bp_generic <- function(n, digits = 2, space_before_bp = FALSE) {
 # The annotation a render needs, from settings: the TxDb (opened once per file,
 # reopened when the file changes, e.g. after Clear caches), the lookup paths,
 # and cds_by_tx(), which builds the whole-transcriptome CDS index on first call
-# and returns the same one after.
+# and returns the same one after, as genes_on() does a chromosome's genes and
+# orgdb_ids() the OrgDb's Ensembl gene IDs (none for an OrgDb without them).
 .pt_annotation <- function(settings) {
   path <- settings$txdb_path
   # Deleted under an open project (Clear all caches, or the cache folder removed
@@ -52,6 +53,7 @@ format_bp_generic <- function(n, digits = 2, space_before_bp = FALSE) {
     # noisily.
     loadNamespace("GenomicFeatures")
     m$txdb <- AnnotationDbi::loadDb(path, packageName = "GenomicFeatures")
+    m$genes <- m$orgdb_ids <- list()
     assign(path, m, envir = .pt_txdb_memo)
   }
   list(txdb = m$txdb, gtf_path = settings$gtf_path,
@@ -63,6 +65,21 @@ format_bp_generic <- function(n, digits = 2, space_before_bp = FALSE) {
            m$cds <- GenomicFeatures::cdsBy(m$txdb, by = "tx",
                                            use.names = TRUE)
          m$cds
+       },
+       genes_on = function(chrom) {
+         if (is.null(m$genes[[chrom]]))
+           m$genes[[chrom]] <- suppressMessages(
+             GenomicFeatures::genes(m$txdb, filter = list(tx_chrom = chrom)))
+         m$genes[[chrom]]
+       },
+       orgdb_ids = function() {
+         pkg <- settings$orgdb_pkg
+         if (is.null(m$orgdb_ids[[pkg]])) {
+           db <- get(pkg, envir = asNamespace(pkg))
+           m$orgdb_ids[[pkg]] <- tryCatch(AnnotationDbi::keys(db, "ENSEMBL"),
+                                          error = function(e) character(0))
+         }
+         m$orgdb_ids[[pkg]]
        })
 }
 

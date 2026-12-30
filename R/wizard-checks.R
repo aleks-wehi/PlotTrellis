@@ -3,8 +3,16 @@
 # run by parse_samples_txt() and when a project opens). No Shiny state: each
 # takes plain values and returns plain values.
 
-# PALETTE[1] (api-figure-helpers.R); the same for every new sample, not cycled
+# PALETTE[1] (api-figure-helpers.R)
 WIZARD_DEFAULT_COLOUR <- "#1f78b4"
+
+# The colour a new sample starts with: the first in PALETTE that no sample has yet
+# (all taken: PALETTE again, in sample order).
+wizard_next_colour <- function(samples) {
+  used <- tolower(unlist(lapply(samples, `[[`, "colour")))
+  free <- PALETTE[!tolower(PALETTE) %in% used]
+  if (length(free) > 0) free[1] else PALETTE[(length(samples) %% length(PALETTE)) + 1L]
+}
 
 WIZARD_DATA_TYPES <- list(
   bw          = list(label = "BigWig coverage (ATAC / ChIP-seq / CUT&RUN / RNA-seq)",
@@ -32,15 +40,13 @@ wizard_scoped_choices <- function(data_root, type) {
   if (is.null(data_root) || !nchar(data_root) || !dir.exists(data_root))
     return(character(0))
   if (identical(type, "quantdir")) {
-    quant_files <- list.files(data_root, pattern = "^quant\\.sf$",
-                              recursive = TRUE, full.names = TRUE)
-    dirs <- unique(dirname(quant_files))
-    return(substring(dirs, nchar(data_root) + 2))
+    dirs <- unique(dirname(list.files(data_root, pattern = "^quant\\.sf$",
+                                      recursive = TRUE)))
+    dirs[dirs == "."] <- ""
+    return(dirs)
   }
   ext <- WIZARD_DATA_TYPES[[type]]$ext
-  files <- list.files(data_root, pattern = ext, recursive = TRUE,
-                      full.names = TRUE, ignore.case = TRUE)
-  substring(files, nchar(data_root) + 2)
+  list.files(data_root, pattern = ext, recursive = TRUE, ignore.case = TRUE)
 }
 
 # Why a file chosen as paired-end can't be drawn as arcs, or NULL when it can.
@@ -127,19 +133,21 @@ wiz_save_problems <- function(data_root, samples, gtf_path, orgdb,
   errs
 }
 
-# The species PlotTrellis supports, by Ensembl gene-ID prefix, with the OrgDb
+# The species the wizard recognises, by Ensembl gene-ID prefix, with the OrgDb
 # package each needs: what the wizard's live GTF and OrgDb checks compare
-# against. Mouse and human only (ORGDB_TAXON_ID, the UniProt links, map only
-# these two).
+# against. Another species works too; the UniProt parts are mouse and human only
+# (ORGDB_TAXON_ID).
 WIZ_SPECIES_BY_ID_PREFIX <- list(
   ENSG    = list(species = "human", orgdb = "org.Hs.eg.db"),
-  ENSMUSG = list(species = "mouse", orgdb = "org.Mm.eg.db")
+  ENSMUSG = list(species = "mouse", orgdb = "org.Mm.eg.db"),
+  ENSDARG = list(species = "zebrafish", orgdb = "org.Dr.eg.db")
 )
 
 # The UCSC genome label for each build a GENCODE "##description:" or Ensembl
 # "#!genome-build" header line can name, for the live genome-label check.
 WIZ_LABEL_BY_BUILD <- c(GRCm39 = "mm39", GRCm38 = "mm10", GRCh38 = "hg38",
-                        GRCh37 = "hg19")
+                        GRCh37 = "hg19", GRCz11 = "danRer11",
+                        GRCz10 = "danRer10")
 
 # What the wizard says under the GTF path as it is typed, before Save. Reads
 # only the file's first lines (gzipped or not), so it is cheap on a 1 GB file. A
@@ -199,7 +207,8 @@ wiz_gtf_check <- function(path, n_lines = 2000) {
   ens_build <- sub("^#!genome-build ", "",
                    grep("^#!genome-build ", header, value = TRUE))
   build <- unlist(regmatches(c(desc, ens_build),
-                             gregexpr("GRC[mh]3[0-9]", c(desc, ens_build))))
+                             gregexpr("GRC([mh]3[0-9]|z1[01])",
+                                      c(desc, ens_build))))
   build <- if (length(build)) build[1] else NULL
   sp <- if (!is.null(species)) paste0(" (", species$species, ")") else ""
   src <- if (any(grepl("^##provider: GENCODE", header))) {
@@ -208,9 +217,11 @@ wiz_gtf_check <- function(path, n_lines = 2000) {
     paste0("an Ensembl GTF, genome build ", ens_build[1], sp)
   } else paste0("a GTF with Ensembl gene IDs", sp)
   if (is.null(species))
-    return(res("warn", paste0("Looks like ", src, ", but the gene IDs (",
-                              prefix, "...) are not mouse or human. ",
-                              "PlotTrellis supports mouse and human only."),
+    return(res("warn", paste0("Looks like ", src, ", with gene IDs (", prefix,
+                              "...) of another species: give its OrgDb ",
+                              "package and UCSC genome label. The UniProt ",
+                              "parts (protein domains, canonical protein, ",
+                              "UniProt link) are mouse and human only."),
                build = build))
   res("ok", paste0("Looks like ", src,
                    ". Make sure it is the release your reads were quantified with."),
@@ -262,7 +273,8 @@ wiz_genome_label_check <- function(label, gtf_build = NULL,
     return(list(state = "ok",
                 text = sprintf("Matches the GTF's build (%s).", gtf_build)))
   label_species <- c(mm39 = "mouse", mm10 = "mouse", hg38 = "human",
-                     hg19 = "human")[label]
+                     hg19 = "human", danRer11 = "zebrafish",
+                     danRer10 = "zebrafish")[label]
   if (!is.null(gtf_species) && !is.na(label_species) &&
       !identical(label_species[[1]], gtf_species$species))
     return(list(state = "warn", text = sprintf(

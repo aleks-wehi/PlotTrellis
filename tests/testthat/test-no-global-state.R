@@ -173,8 +173,10 @@ test_that("two projects in one session keep their own caches, and a figure's scr
                                     basename(dirname(A$genome$tx_meta_lookup_path)), "PSME2.rds")))
   pt_script(fig, file.path(root, "A.R"))
   script <- paste(readLines(file.path(root, "A.R")), collapse = "\n")
-  expect_true(grepl(file.path(a_dir, "cache"), script, fixed = TRUE))
-  expect_false(grepl(b_dir, script, fixed = TRUE))
+  # On Windows the script's strings hold escaped backslashes; compare with "/".
+  slashes <- function(x) gsub("\\\\+", "/", x)
+  expect_true(grepl(slashes(file.path(a_dir, "cache")), slashes(script), fixed = TRUE))
+  expect_false(grepl(slashes(b_dir), slashes(script), fixed = TRUE))
 })
 
 # ---- Static checks over every function in the package namespace (no data needed) ----

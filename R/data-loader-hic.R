@@ -54,6 +54,32 @@ HIC_MAX_BINS <- 1000
 load_hic <- function(entry, region_params, settings, pad = 0) {
   .pt_check_file(entry$path)
   is_cool <- tolower(tools::file_ext(entry$path)) %in% c("cool", "mcool")
+  # A .hic cut short (an interrupted download) would draw an empty map: strawr
+  # reports "no map" for contacts whose index it cannot read. The header says
+  # where the footer (that index) starts, at byte 8, and the footer begins with
+  # its own length (8 bytes from version 9, 4 before): both must be inside the
+  # file.
+  if (!is_cool) {
+    con <- file(entry$path, "rb")
+    on.exit(close(con), add = TRUE)
+    # The next `n` bytes as an unsigned little-endian integer.
+    uint <- function(n) {
+      b <- as.numeric(readBin(con, "raw", n))
+      sum(b * 256^(seq_along(b) - 1))
+    }
+    if (identical(readBin(con, "raw", 4), c(charToRaw("HIC"), as.raw(0)))) {
+      wide <- if (uint(4) >= 9) 8 else 4
+      footer <- uint(8)
+      cut <- footer + wide > file.size(entry$path)
+      if (!cut) {
+        seek(con, footer)
+        cut <- footer + wide + uint(wide) > file.size(entry$path)
+      }
+      if (cut)
+        stop("this file is incomplete (cut short), copy or download it again: ",
+             basename(entry$path), call. = FALSE)
+    }
+  }
 
   avail <- tryCatch(
     if (is_cool) plotgardener::readCoolBpResolutions(entry$path) else
@@ -85,32 +111,60 @@ load_hic <- function(entry, region_params, settings, pad = 0) {
   # format(scientific=FALSE): paste0() on a large round double (e.g. 80000000)
   # silently renders as "8e+07", which strawr::straw() parses as an empty range.
   read_start <- max(0, region_params$start - pad)
-  # Not past the chromosome's end, which a .cool's reader fails on (a view
-  # already past it reads as before).
   read_end <- region_params$end + pad
-  len <- chroms$length[match(chrom, vocab)]
-  if (isTRUE(len >= region_params$end)) read_end <- min(read_end, len)
+  len <- as.numeric(chroms$length[match(chrom, vocab)])
+  if (is_cool) {
+    # A .cool's reader fails past the chromosome's last bin: stop 1 bp short of
+    # its length, which may itself be a bin boundary with no bin after it.
+    if (region_params$start >= len)
+      stop("in this file ", chrom, " ends at ", .pt_hic_bp(len),
+           " bp, before this view.", call. = FALSE)
+    read_end <- min(read_end, len - 1)
+  } else if (isTRUE(len >= region_params$end)) {
+    read_end <- min(read_end, len)
+  }
   locus <- paste0(chrom, ":", format(read_start, scientific = FALSE),
                   ":", format(read_end, scientific = FALSE))
   # A .hic that lists the chromosome but holds no contacts on it (chrM, say) has
-  # nothing in view: an empty matrix, which render_hic() draws from instead of
-  # the file (`no_contacts`).
+  # nothing in view: an empty matrix (`no_contacts`).
   no_contacts <- FALSE
-  m <- tryCatch(if (is_cool) {
+  read_cool <- function(end) {
     plotgardener::readCool(file = entry$path, chrom = chrom,
-                           chromstart = read_start,
-                           chromend = read_end, resolution = res,
-                           norm = norm)
+                           chromstart = read_start, chromend = end,
+                           resolution = res, norm = norm)
+  }
+  m <- tryCatch(if (is_cool) {
+    read_cool(read_end)
   } else {
     strawr::straw(norm, entry$path, locus, locus, "BP", res)
   }, error = function(e) {
-    # A .cool contig with no contacts at the end of its chromosome list:
-    # readCool() runs past the end of the file's index. Said in the track
-    # (render_all()'s error handler), not a read error.
+    # readCool() runs past the end of the file's index when the read ends after
+    # the last bin holding any contact, at the end of the file's last
+    # chromosomes. Find that bin (a read ending in `bad` fails, in `good`
+    # works) and end there.
     if (is_cool &&
         grepl("index exceeds HDF5-array dimension", conditionMessage(e),
-              fixed = TRUE))
-      stop("this file has no contacts on ", chrom, ".", call. = FALSE)
+              fixed = TRUE)) {
+      good <- read_start %/% res - 1
+      bad <- read_end %/% res
+      found <- NULL
+      while (bad - good > 1) {
+        mid <- (good + bad) %/% 2
+        x <- tryCatch(read_cool(max(mid * res, read_start + 1)),
+                      error = function(e2) NULL)
+        if (is.null(x)) bad <- mid else {
+          good <- mid
+          found <- x
+        }
+      }
+      if (!is.null(found)) return(found)
+      # None from the chromosome's first bin on: say so in the track
+      # (render_all()'s error handler). Further along, the view is just empty.
+      if (read_start < res)
+        stop("this file has no contacts on ", chrom, ".", call. = FALSE)
+      no_contacts <<- TRUE
+      return(data.frame(x = integer(0), y = integer(0), counts = numeric(0)))
+    }
     # The Normalisation set is not in this file (at this bin size, for a .hic):
     # say so and what to set it to, instead of the reader's own message, which
     # is long and gets cut.
@@ -146,8 +200,20 @@ load_hic <- function(entry, region_params, settings, pad = 0) {
          call. = FALSE)
   }
 
+  # render_hic() draws from this matrix, not the file, for a .cool/.mcool:
+  # plotgardener's own read of one runs a bin past the view (for Rectangle, past
+  # its wider margins too) and fails where that leaves the chromosome. It can't
+  # for more bins than it draws from a matrix, so there it reads the file, and a
+  # view that close to an end says what to do.
+  if (is_cool && !drawn_at_res &&
+      (region_params$start - pad - res < 0 ||
+       (region_params$end + pad + res) %/% res > (len - 1) %/% res))
+    stop("too many ", .pt_hic_bp(res), " bp bins to draw this near a ",
+         "chromosome end: zoom in to under ", .pt_hic_bp(res * HIC_MAX_BINS),
+         " bp wide.", call. = FALSE)
+
   entry$data <- list(matrix = m, chrom = chrom, resolution = res,
-                     no_contacts = no_contacts)
+                     from_matrix = no_contacts || (is_cool && drawn_at_res))
   entry
 }
 

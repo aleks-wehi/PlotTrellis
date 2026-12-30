@@ -328,7 +328,9 @@
            aa = aa, tags = I(tags))
     })
   }
-  pd <- tryCatch(gene_protein_domains(
+  pd <- if (!orgdb %in% names(ORGDB_TAXON_ID))
+    list(status = "unsupported_species")
+  else tryCatch(gene_protein_domains(
     sym, ctx$txdb, cfg$tx_meta_lookup_path, orgdb,
     cfg$genome_label %||% ctx$GENOME$genome_label,
     cache_dir = file.path(cache_root, "protein_domains"),

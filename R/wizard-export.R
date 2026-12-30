@@ -25,7 +25,11 @@
   }
 
   # A separate action from Save, never triggered automatically.
+  replace_ok <- reactiveVal(NULL)  # the existing file the dialog has warned about
+
   observeEvent(input$wiz_export_samples, {
+    replace_ok(NULL)
+    output$wiz_export_status <- renderUI(NULL)
     dr <- data_root()
     showModal(modalDialog(
       title = "Export settings to txt", easyClose = TRUE,
@@ -49,6 +53,15 @@
       ))
       return()
     }
+    if (file.exists(path) && !identical(path, replace_ok())) {
+      replace_ok(path)
+      output$wiz_export_status <- renderUI(div(
+        class = "wiz-warn",
+        sprintf("%s already exists. Click Export again to replace it.", path)
+      ))
+      return()
+    }
+    replace_ok(NULL)
     settings <- c(
       list(data_root = data_root(), samples = wiz_samples()),
       wiz_collect_flat_settings()

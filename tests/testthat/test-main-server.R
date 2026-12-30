@@ -511,7 +511,7 @@ test_that("a PNG or JPEG is drawn from the figure's own job, into a file that is
     writeLines(paste(settings$title, tools::file_ext(settings$output_path)), settings$output_path)
     if (fail) "the figure failed" else list(hic_tops = NULL)   # a failed draw leaves its file half written
   })
-  drawn <- function(reply) rawToChar(jsonlite::base64_dec(reply$data))
+  drawn <- function(reply) gsub("\r", "", rawToChar(jsonlite::base64_dec(reply$data)), fixed = TRUE)
   shiny::testServer(.pt_main_app(m$ctx, m$json), {
     session$flushReact()
     session$setInputs(plot_title = "First")
@@ -563,7 +563,7 @@ test_that("the server keeps the jobs of the last figures only: an older figure s
     writeLines(paste(settings$title, tools::file_ext(settings$output_path)), settings$output_path)
     list(hic_tops = NULL)
   })
-  drawn <- function(reply) rawToChar(jsonlite::base64_dec(reply$data))
+  drawn <- function(reply) gsub("\r", "", rawToChar(jsonlite::base64_dec(reply$data)), fixed = TRUE)
   shiny::testServer(.pt_main_server(m$ctx, m$json, jobs_kept = 3L), {
     session$flushReact()
     for (i in 1:3) {

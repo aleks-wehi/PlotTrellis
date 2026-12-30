@@ -75,8 +75,10 @@ A peaks file given here is refused: use `bed`.
   your reads were aligned to: GENCODE [human](https://www.gencodegenes.org/human/) or
   [mouse](https://www.gencodegenes.org/mouse/), or
   [Ensembl](https://www.ensembl.org/info/data/ftp/index.html).
-- **OrgDb**: `org.Mm.eg.db` (mouse) or `org.Hs.eg.db` (human), installed in R.
-- **Genome label**: the build's UCSC name, e.g. `mm39`, `mm10`, `hg38`, `hg19`.
+- **OrgDb**: the species' annotation package, installed in R: `org.Mm.eg.db` (mouse),
+  `org.Hs.eg.db` (human), or another, e.g. `org.Dr.eg.db` (zebrafish).
+- **Genome label**: the build's UCSC name, e.g. `mm39`, `mm10`, `hg38`, `hg19`, `danRer11`.
 
-Protein domains are fetched from UniProt (needs internet), for the gene's canonical protein.
+Protein domains are fetched from UniProt (needs internet), for the gene's canonical protein
+(mouse and human only).
 Files may name chromosomes either way (`chr2` or `2`).

@@ -564,6 +564,11 @@ pt_samples <- function(proj) {
 #'   then the next sample's). Grouping applies to per-sample tracks written next
 #'   to each other: tracks without a sample and comparison tracks stay where
 #'   they are written and split the groups, so write them first or last.
+#' @param settings Display settings for this figure only, as a named list, e.g.
+#'   `list(fontsize = 10, hic_norm = "NONE")`; `NULL` as a value gives
+#'   PlotTrellis's default. `vignette("settings", package = "PlotTrellis")`
+#'   lists them. Settings left out are the project's. To change a setting for
+#'   every figure, put it in the project's `samples.txt`.
 #' @param ... Not used; an old `parallel =` stops with what to write instead.
 #' @return A `pt_figure`.
 #' @seealso [pt_save()], [pt_script()], [pt_tracks()], [pt_samples()]
@@ -584,10 +589,14 @@ pt_samples <- function(proj) {
 #' # Two samples and their comparison (K562 against the reference GM12878), grouped by sample:
 #' pt_figure(proj, "PSME2", c("atac", "junctions", "junctions_diff", "genes"),
 #'           comparison = c("K562", "GM12878"), order = "sample")
+#'
+#' # Display settings for this figure only:
+#' pt_figure(proj, "PSME2", c("genes", "atac"),
+#'           settings = list(fontsize = 10, gene_flank_pct = 50))
 #' @export
 pt_figure <- function(proj, gene = NULL, tracks = "genes", samples = NULL,
                       comparison = NULL, region = NULL, title = "",
-                      order = "track", ...) {
+                      order = "track", settings = NULL, ...) {
   stopifnot(inherits(proj, "pt_project"))
   dots <- ...names() %||% rep("", ...length())
   if ("parallel" %in% dots)
@@ -600,9 +609,10 @@ pt_figure <- function(proj, gene = NULL, tracks = "genes", samples = NULL,
            paste0("has no argument ",
                   paste0("'", dots[nzchar(dots)], "'", collapse = ", ")),
          if (any(nzchar(dots)) && !all(nzchar(dots))) ", and ",
-         if (!all(nzchar(dots))) "takes 8 arguments; this call gives more",
+         if (!all(nzchar(dots))) "takes 9 arguments; this call gives more",
          ". See ?pt_figure.", call. = FALSE)
   proj <- .pt_renamed_junctions_project(proj)
+  proj$render_cfg <- .pt_figure_cfg(proj$render_cfg, settings)
 
   if (!is.null(gene) && !(is.character(gene) && length(gene) == 1))
     stop("gene must be one gene name or Ensembl ID. With region =, name the tracks: tracks = c(...).",
@@ -672,7 +682,7 @@ print.pt_figure <- function(x, ...) {
     f <- pt_save(x, tempfile(fileext = ".png"))
     viewer(f)
   } else {
-    cat("Save it with pt_save(fig, \"figure.pdf\") (or .svg, .png).\n")
+    cat("Save it with pt_save(fig, \"figure.pdf\") (or .svg, .png, .jpg).\n")
   }
   invisible(x)
 }
@@ -680,9 +690,9 @@ print.pt_figure <- function(x, ...) {
 #' Render a figure to a file
 #'
 #' @param fig A [pt_figure()].
-#' @param file Output path ending in `.pdf`, `.svg` or `.png`. Its folder must
-#'   exist.
-#' @param dpi Resolution for `.png`.
+#' @param file Output path ending in `.pdf`, `.svg`, `.png` or `.jpg`. Its
+#'   folder must exist.
+#' @param dpi Resolution for `.png` and `.jpg`.
 #' @return `file`, invisibly.
 #' @seealso [pt_figure()], [pt_script()]
 #' @export
@@ -717,7 +727,10 @@ pt_save <- function(fig, file, dpi = 300) {
     pdf = function(w, h) grDevices::cairo_pdf(file, width = w, height = h),
     png = function(w, h) grDevices::png(file, width = w, height = h,
                                         units = "in", res = dpi),
-    stop(caller, " writes .pdf, .svg or .png files.", call. = FALSE))
+    jpg = , jpeg = function(w, h) grDevices::jpeg(file, width = w, height = h,
+                                                  units = "in", res = dpi,
+                                                  quality = 90),
+    stop(caller, " writes .pdf, .svg, .png or .jpg files.", call. = FALSE))
 }
 
 #' Stitch figures into one file
@@ -726,17 +739,17 @@ pt_save <- function(fig, file, dpi = 300) {
 #' (one column by default: stacked top to bottom), for many genes in one
 #' figure. Each figure keeps the size [pt_save()] gives it, at the top left of
 #' its cell; a column is as wide as its widest figure, a row as tall as its
-#' tallest. The `.svg` and `.pdf` stay vector with live text. A `.png` can be
-#' at most 32767 pixels a side (about 109 inches at 300 dpi); for more, write
-#' a `.pdf`, change `ncol` (more columns for a page too tall, fewer for one too
-#' wide) or lower `dpi`.
+#' tallest. The `.svg` and `.pdf` stay vector with live text. A `.png` or
+#' `.jpg` can be at most 32767 pixels a side (about 109 inches at 300 dpi); for
+#' more, write a `.pdf`, change `ncol` (more columns for a page too tall, fewer
+#' for one too wide) or lower `dpi`.
 #'
 #' @param figs A list of [pt_figure()]s, in reading order.
-#' @param file Output path ending in `.pdf`, `.svg` or `.png`. Its folder must
-#'   exist.
+#' @param file Output path ending in `.pdf`, `.svg`, `.png` or `.jpg`. Its
+#'   folder must exist.
 #' @param ncol Number of columns. More than the number of figures gives one
 #'   row.
-#' @param dpi Resolution for `.png`.
+#' @param dpi Resolution for `.png` and `.jpg`.
 #' @return `file`, invisibly.
 #' @seealso [pt_save()], [pt_grob()] to compose a figure with other plots
 #' @examples
@@ -779,9 +792,10 @@ pt_stitch <- function(figs, file, ncol = 1, dpi = 300) {
   row_h <- vapply(seq_len(max(row)), function(r) max(sizes[2, row == r]), 0)
   left <- c(0, cumsum(col_w))[col]
   top <- sum(row_h) - c(0, cumsum(row_h))[row]
-  if (ext == "png" && any(ceiling(c(sum(col_w), sum(row_h)) * dpi) > 32767))
-    stop("Too big for one PNG at ", dpi, " dpi (at most 32767 pixels a side): ",
-         "write a .pdf or .svg, change ncol, lower dpi, or stitch fewer figures.",
+  if (ext %in% c("png", "jpg", "jpeg") &&
+      any(ceiling(c(sum(col_w), sum(row_h)) * dpi) > 32767))
+    stop("Too big for one image at ", dpi, " dpi (at most 32767 pixels a ",
+         "side): write a .pdf or .svg, change ncol, lower dpi, or stitch fewer figures.",
          call. = FALSE)
   before <- grDevices::dev.cur()
   opened <- NULL

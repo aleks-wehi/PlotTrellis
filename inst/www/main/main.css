@@ -149,14 +149,12 @@ body.many .bar { height: 113px; }
 .gn.cur .gb { background: var(--pt-select); } .gn.cur .gl { font-weight: 800; }
 .gn:hover .gb { background: var(--pt-primary); } .gn:hover .gl { text-decoration: underline; }
 .gn.hide-l .gl { display: none; }
-.stage { position: relative; background: #FFFFFF; border: 1px solid var(--pt-border); border-radius: var(--pt-r); min-height: 0; overflow: auto; }
+.stage { position: relative; background: var(--pt-surface-2); border: 1px solid var(--pt-border); border-radius: var(--pt-r); min-height: 0; overflow: auto; }
 .stage.info { background: var(--pt-surface); padding: 16px 20px; }
-.stage.blank { background: var(--pt-surface); }
 .stage svg.fig { display: block; width: 100%; height: auto; }
 /* Fit height: the whole figure inside the box (its own proportions kept, see applyFit() in main.js). */
 .stage.fit-h svg.fig { height: 100%; }
 .centre { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 10px; }
-/* The canvas is white in both schemes, so what sits on it keeps the light scheme's colours. */
 .gen { background: var(--pt-primary); color: var(--pt-on-primary); border: 1px solid var(--pt-primary-edge); border-radius: var(--pt-r); font-size: 18px; font-weight: 700; padding: 14px 30px; }
 .gen:hover { background: var(--pt-primary-hover); }
 .centre .err, .gi .err { color: var(--pt-danger); background: var(--pt-danger-soft); border: 1px solid var(--pt-danger); border-radius: var(--pt-r); padding: 8px 12px; max-width: 70%; font-size: 13px; }
@@ -259,7 +257,7 @@ body.gs-on.gs-fold #hist { height: 26px; padding: 0; overflow: hidden; }
 .gs-bar { display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 6px 0 0; min-width: 0; overflow: hidden; }
 .gs-bar .gs-n { font-size: 12px; font-weight: 800; color: var(--pt-muted); margin-right: 4px; }
 /* the flick sits exactly over the canvas */
-.gs-ov { position: fixed; z-index: 20; background: #FFFFFF; border-radius: var(--pt-r); overflow: hidden; }
+.gs-ov { position: fixed; z-index: 20; background: var(--pt-surface-2); border-radius: var(--pt-r); overflow: hidden; }
 .gs-ov[hidden] { display: none !important; }
 #gs-peek { pointer-events: none; outline: 2px dashed var(--pt-select); outline-offset: -2px; }
 #gs-peek svg { display: block; width: 100%; height: auto; }

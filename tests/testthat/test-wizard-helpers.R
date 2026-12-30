@@ -219,13 +219,35 @@ test_that("wiz_gtf_check(): a GENCODE description without 'evidence-based' and a
 })
 
 test_that("wiz_gtf_check(): another species' warning still reports the build", {
-  f <- hp_gtf(c("#!genome-build GRCh38", hp_gene("ENSDARG00000000001")))
+  f <- hp_gtf(c("#!genome-build GRCh38", hp_gene("ENSRNOG00000000001")))
   chk <- wiz_gtf_check(f)
   expect_identical(chk$state, "warn")
-  expect_identical(chk$text, paste0("Looks like an Ensembl GTF, genome build GRCh38, but the gene IDs (ENSDARG...) ",
-                                    "are not mouse or human. PlotTrellis supports mouse and human only."))
+  expect_identical(chk$text, paste0("Looks like an Ensembl GTF, genome build GRCh38, with gene IDs (ENSRNOG...) ",
+                                    "of another species: give its OrgDb package and UCSC genome label. ",
+                                    "The UniProt parts (protein domains, canonical protein, UniProt link) ",
+                                    "are mouse and human only."))
   expect_identical(chk$build, "GRCh38")
   expect_null(chk$species)
+})
+
+test_that("wiz_gtf_check(): a zebrafish GTF, its builds and their UCSC labels", {
+  labels <- c(GRCz11 = "danRer11", GRCz10 = "danRer10")
+  for (build in names(labels)) {
+    chk <- wiz_gtf_check(hp_gtf(c(paste("#!genome-build", build), hp_gene("ENSDARG00000000001"))))
+    expect_identical(chk$state, "ok")
+    expect_identical(chk$species, list(species = "zebrafish", orgdb = "org.Dr.eg.db"))
+    expect_identical(chk$build, build)
+    label <- labels[[build]]
+    expect_identical(wiz_genome_label_check(label, build, chk$species)$state, "ok")
+    expect_true(label %in% GenomeInfoDb::registered_UCSC_genomes()$genome)
+    # Without a build in the header the label's species is still checked.
+    expect_identical(wiz_genome_label_check(label, NULL, chk$species)$state, "blank")
+    expect_identical(wiz_genome_label_check(label, NULL, MOUSE)$text,
+                     paste(label, "is a zebrafish build, but the GTF's gene IDs are mouse."))
+  }
+  expect_identical(wiz_genome_label_check("mm39", NULL, list(species = "zebrafish"))$state, "warn")
+  # A later build with no known UCSC label is not guessed.
+  expect_null(wiz_gtf_check(hp_gtf(c("#!genome-build GRCz12tu", hp_gene("ENSDARG00000000001"))))$build)
 })
 
 test_that("wiz_gtf_check(): blank results carry NULL text, species and build", {
@@ -257,8 +279,8 @@ test_that("wiz_genome_label_check(): the build wins over the species; unknown la
   # A known build: the species isn't looked at.
   expect_identical(wiz_genome_label_check("mm10", "GRCm38", HUMAN)$state, "ok")
   # An unknown build falls through to the species check.
-  expect_identical(wiz_genome_label_check("hg38", "GRCz11", MOUSE)$text, "hg38 is a human build, but the GTF's gene IDs are mouse.")
-  # A label that isn't one of the four: nothing to compare.
+  expect_identical(wiz_genome_label_check("hg38", "GRCz12", MOUSE)$text, "hg38 is a human build, but the GTF's gene IDs are mouse.")
+  # A label that isn't a known one: nothing to compare.
   expect_identical(wiz_genome_label_check("dm6", NULL, MOUSE), list(state = "blank", text = NULL))
   expect_identical(wiz_genome_label_check("MM10", NULL, HUMAN)$state, "blank")
 })
@@ -491,9 +513,11 @@ test_that(".pt_write_samples_copy(): absolute folder and GTF, the genome always,
     "# orgdb: org.Mm.eg.db", "# genome_label: mm10", "# fontsize: 11",
     "condition\tcolour\tbw:ATAC", "Ba\t#1B9E77\tatac/a.bw"))
   # current behaviour, possibly a bug: a relative GTF path to no file stays relative, and the
-  # importer then reads it against the copy's own folder, not R's working folder.
+  # importer then reads it against the copy's own folder, not R's working folder. (On Windows
+  # normalizePath() makes it absolute even with no file there.)
   withr::with_dir(proj, expect_true(.pt_write_samples_copy(list(data_dir = "data", gtf_path = "ref/none.gtf", samples = list()), json)))
-  expect_identical(readLines(file.path(proj, "project_samples.txt"))[2], "# gtf_path: ref/none.gtf")
+  expect_identical(readLines(file.path(proj, "project_samples.txt"))[2],
+                   paste("# gtf_path:", withr::with_dir(proj, normalizePath("ref/none.gtf", mustWork = FALSE))))
 })
 
 test_that(".pt_write_samples_copy(): a blank GTF is left blank; an older project's start view is left out", {

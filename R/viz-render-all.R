@@ -354,6 +354,20 @@ NULL
   if (font %in% installed()) font else "sans"
 }
 
+# The column plotgardener's gene and transcript tracks name a window's genes by:
+# the OrgDb's "SYMBOL", or the TxDb's "GENEID" when the window has genes and the
+# OrgDb knows none of them (another species' genome, or unmapped genes on their
+# own), where plotgardener's OrgDb lookup would stop with an error.
+.pt_gene_label_column <- function(anno, chrom, start, end) {
+  tryCatch({
+    genes <- anno$genes_on(chrom)
+    # The window test of plotgardener's getExons().
+    ids <- genes$gene_id[GenomicRanges::start(genes) <= end &
+                           GenomicRanges::end(genes) + 1 >= start]
+    if (length(ids) && !any(ids %in% anno$orgdb_ids())) "GENEID" else "SYMBOL"
+  }, error = function(e) "SYMBOL")  # the gene tracks report what is wrong
+}
+
 # Draws the figure. Returns, invisibly, the values the tracks' settings_<key>()
 # calls shared (`dict`, see the viz-module contract above), e.g. the Hi-C colour
 # tops the downloaded script names.
@@ -377,9 +391,13 @@ render_all <- function(items, region_params, settings, device_fn = NULL) {
 
   anno <- .pt_annotation(settings)
   txdb <- anno$txdb
+  label_by <- .pt_gene_label_column(anno, region_params$chrom,
+                                    region_params$start, region_params$end)
   asm  <- assembly(Genome = settings$genome_label, TxDb = txdb,
                    OrgDb = settings$orgdb_pkg,
-                   gene.id.column = "ENSEMBL", display.column = "SYMBOL")
+                   gene.id.column = if (label_by == "GENEID") "GENEID" else
+                     "ENSEMBL",
+                   display.column = label_by)
   region <- pgParams(chrom = region_params$chrom,
                      chromstart = region_params$start,
                      chromend = region_params$end, assembly = asm)
