@@ -44,7 +44,7 @@ Other alterations include:
 pt_figure(proj, "Eya2", tracks = c("ATAC", "genes"), samples = "LP")
 
 # a sample per track (NA for a track without samples)
-pt_figure(proj, "Eya2", tracks = c("HIC", "genes", "HIC", "genes"),
+pt_figure(proj, "Eya2", tracks = c("HiC", "genes", "HiC", "genes"),
           samples = c("LP", NA, "Basal", NA))
 
 # LP compared against Basal; the second is the reference
